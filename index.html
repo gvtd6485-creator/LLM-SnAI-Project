@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="violet">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PulseLPU — Groq LLM Playground &amp; Battle Arena | Arman</title>
+  <meta name="description" content="Ultra-fast Groq LPU LLM Playground, Multi-Model Battle Arena, Chain-of-Thought Inspector &amp; Whisper Audio Lab by Arman." />
+  <meta name="author" content="Arman" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%238b5cf6'/><path d='M13 3L5 14h6l-1 7 9-11h-6l0-7z' fill='%2306b6d4'/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Top Navigation & Telemetry Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">⚡</div>
+      <div>
+        <div class="brand-row">
+          <h1>Pulse<span class="accent">LPU</span></h1>
+          <span class="badge badge-accent">GROQ PLAYGROUND</span>
+        </div>
+        <div class="brand-sub">Ultra-Low Latency LLM Studio &amp; Battle Arena</div>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="studio" role="tab" aria-selected="true">
+        <span class="tab-dot dot-primary"></span> Studio
+      </button>
+      <button class="tab" data-tab="arena" role="tab" aria-selected="false">
+        <span class="tab-dot dot-rose"></span> Battle Arena <span class="mini-tag">2×</span>
+      </button>
+      <button class="tab" data-tab="whisper" role="tab" aria-selected="false">
+        <span class="tab-dot dot-cyan"></span> Whisper Lab
+      </button>
+    </nav>
+
+    <div class="header-right">
+      <!-- Theme Switcher -->
+      <div class="theme-select-wrap">
+        <select id="theme-selector" class="theme-dropdown" title="Select Theme">
+          <option value="violet">🔮 Cyber Violet</option>
+          <option value="cyan">⚡ Electric Cyan</option>
+          <option value="emerald">🌿 Matrix Emerald</option>
+          <option value="sunset">🔥 Sunset Amber</option>
+        </select>
+      </div>
+
+      <button class="key-btn" id="btn-api-modal" title="Configure Groq API Key">
+        <span class="status-led" id="mode-led"></span>
+        <span id="mode-label">Demo Mode</span>
+      </button>
+      
+      <div class="author-chip" title="Author">
+        <div class="avatar">AR</div>
+        <div>
+          <div class="author-name">Arman</div>
+          <div class="author-handle">@gvtd6485</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Telemetry Strip -->
+  <div class="telemetry-bar">
+    <div class="tel-speed">
+      <span class="tel-val" id="tel-tps">0.0</span>
+      <span class="tel-unit">T/s</span>
+      <span class="tel-lbl">THROUGHPUT</span>
+    </div>
+    <div class="tel-metrics">
+      <div class="tel-item"><span class="k">TTFT:</span> <span class="v" id="tel-ttft">--</span></div>
+      <div class="tel-item"><span class="k">Latency:</span> <span class="v" id="tel-latency">--</span></div>
+      <div class="tel-item"><span class="k">Tokens:</span> <span class="v" id="tel-tokens">--</span></div>
+      <div class="tel-item"><span class="k">Est. Cost:</span> <span class="v green" id="tel-cost">$0.000000</span></div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       TAB 1: STUDIO
+       ================================================================= -->
+  <section class="workspace active" id="tab-studio">
+    <div class="studio-layout">
+      <!-- Chat & Prompt Stream -->
+      <div class="chat-pane">
+        <div class="messages" id="studio-messages">
+          <!-- System Prompt Card -->
+          <div class="msg-card sys-card">
+            <div class="msg-head">
+              <span class="role-pill role-sys">System Prompt</span>
+              <span class="muted small">Guides model behavior &amp; persona</span>
+            </div>
+            <textarea id="system-prompt" class="sys-input" rows="2">You are PulseLPU, an ultra-fast AI assistant built by Arman. Be concise, technical, and clear.</textarea>
+          </div>
+          <!-- Dynamic conversation messages go here -->
+          <div id="chat-history"></div>
+        </div>
+
+        <!-- Prompt Presets & Composer -->
+        <div class="composer-wrap">
+          <div class="presets">
+            <span class="muted small">Quick prompts:</span>
+            <button class="chip" data-prompt="Explain how Groq's LPU achieves 500+ tokens/sec compared to traditional GPUs.">⚡ LPU Architecture</button>
+            <button class="chip" data-prompt="Write a Python function for binary search with time complexity analysis.">🐍 Binary Search</button>
+            <button class="chip" data-prompt="Think step-by-step: If 3 machines take 3 minutes to make 3 widgets, how long do 100 machines take to make 100 widgets?">🧠 Reasoning Riddle</button>
+            <button class="chip" data-prompt="Return a JSON object describing 3 Groq-hosted open-weights models with their context windows.">📦 JSON Output</button>
+          </div>
+          <div class="composer">
+            <textarea id="user-prompt" rows="2" placeholder="Ask anything... (Enter to send, Shift+Enter for newline)"></textarea>
+            <div class="composer-actions">
+              <button class="btn btn-ghost" id="btn-clear-chat" title="Clear conversation">Clear</button>
+              <button class="btn btn-primary" id="btn-run-studio">⚡ Run</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hyperparameters Sidebar -->
+      <aside class="sidebar">
+        <div class="side-head">
+          <h3>Hyperparameters</h3>
+          <button class="btn-link" id="btn-reset-params">Reset</button>
+        </div>
+
+        <div class="field">
+          <label for="studio-model">Model</label>
+          <select id="studio-model"></select>
+          <div class="model-meta" id="studio-model-meta"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="param-temp">Temperature</label>
+            <span class="mono val" id="val-temp">0.7</span>
+          </div>
+          <input type="range" id="param-temp" min="0" max="2" step="0.1" value="0.7" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="param-max">Max Tokens</label>
+            <span class="mono val" id="val-max">1024</span>
+          </div>
+          <input type="range" id="param-max" min="64" max="8192" step="64" value="1024" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="param-topp">Top P</label>
+            <span class="mono val" id="val-topp">1.00</span>
+          </div>
+          <input type="range" id="param-topp" min="0.1" max="1" step="0.05" value="1" />
+        </div>
+
+        <div class="field">
+          <label for="param-stop">Stop Sequence</label>
+          <input type="text" id="param-stop" placeholder="e.g. END or ###" />
+        </div>
+
+        <div class="toggles">
+          <label class="toggle">
+            <input type="checkbox" id="param-stream" checked />
+            <span>Stream Tokens</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="param-json" />
+            <span>JSON Mode</span>
+          </label>
+        </div>
+
+        <div class="side-footer">
+          <div class="muted small">Built with ⚡ by <b>Arman</b></div>
+          <div class="mono muted small">GitHub: @gvtd6485-creator</div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       TAB 2: BATTLE ARENA
+       ================================================================= -->
+  <section class="workspace" id="tab-arena">
+    <div class="arena-top">
+      <div>
+        <h2>⚔️ Multi-Model Speed Battle Arena</h2>
+        <p class="muted small">Race two models head-to-head on the exact same prompt and compare throughput (T/s), TTFT, and output quality.</p>
+      </div>
+      <div class="arena-controls">
+        <input type="text" id="arena-prompt" class="arena-input" value="Compare Transformer self-attention vs RNNs in 4 bullet points." placeholder="Enter a prompt to race both models..." />
+        <button class="btn btn-rose" id="btn-battle">⚔️ Start Battle</button>
+      </div>
+    </div>
+
+    <div class="arena-grid">
+      <div class="fighter-card" id="fighter-a">
+        <div class="fighter-head">
+          <div class="fighter-title">
+            <span class="corner-tag tag-a">CORNER A</span>
+            <select id="arena-model-a"></select>
+          </div>
+          <div class="fighter-stats mono">
+            <span id="a-tps">0.0 T/s</span> · <span id="a-ttft">--</span> · <span id="a-lat">--</span>
+          </div>
+        </div>
+        <div class="winner-banner" id="winner-a">🏆 FASTEST LPU FINISH</div>
+        <div class="fighter-out" id="arena-out-a">Ready to race. Click <b>Start Battle</b> above.</div>
+      </div>
+
+      <div class="fighter-card" id="fighter-b">
+        <div class="fighter-head">
+          <div class="fighter-title">
+            <span class="corner-tag tag-b">CORNER B</span>
+            <select id="arena-model-b"></select>
+          </div>
+          <div class="fighter-stats mono">
+            <span id="b-tps">0.0 T/s</span> · <span id="b-ttft">--</span> · <span id="b-lat">--</span>
+          </div>
+        </div>
+        <div class="winner-banner" id="winner-b">🏆 FASTEST LPU FINISH</div>
+        <div class="fighter-out" id="arena-out-b">Ready to race. Click <b>Start Battle</b> above.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       TAB 3: WHISPER LAB
+       ================================================================= -->
+  <section class="workspace" id="tab-whisper">
+    <div class="whisper-wrap">
+      <div class="whisper-card">
+        <div class="whisper-head">
+          <div>
+            <h2>🎙️ Whisper Audio Transcription Lab</h2>
+            <p class="muted small">Record from your microphone, upload an audio file, or test a sample clip with Whisper Large v3 Turbo.</p>
+          </div>
+          <select id="whisper-model" class="w-select">
+            <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (216× real-time)</option>
+            <option value="whisper-large-v3">whisper-large-v3 (High Accuracy)</option>
+            <option value="distil-whisper-large-v3-en">distil-whisper-large-v3-en (English)</option>
+          </select>
+        </div>
+
+        <div class="whisper-actions">
+          <button class="btn btn-cyan" id="btn-mic">🎙️ Record Microphone</button>
+          <label class="btn btn-ghost file-btn">
+            📁 Upload Audio
+            <input type="file" id="audio-upload" accept="audio/*" hidden />
+          </label>
+          <button class="btn btn-ghost" id="btn-sample-audio">🔊 Test Sample Clip</button>
+        </div>
+
+        <canvas id="mic-canvas" class="mic-viz" height="90"></canvas>
+        <div class="muted small mono" id="whisper-status">Idle — ready to record or transcribe.</div>
+
+        <div class="transcript-box">
+          <div class="msg-head">
+            <span class="role-pill role-cyan">Transcription Output</span>
+            <span class="mono small muted" id="whisper-meta">--</span>
+          </div>
+          <div id="whisper-output" class="transcript-text">Your transcribed text and timestamps will appear here.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- API Key Modal -->
+  <div class="modal-backdrop" id="api-modal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Groq API Configuration</h3>
+        <button class="btn-link" id="btn-close-modal">✕</button>
+      </div>
+      <p class="muted small">
+        By default, <b>PulseLPU</b> runs in <b>Demo Simulator Mode</b> so everything works immediately without an account.
+        Paste a Groq API key (<code>gsk_...</code>) to run live inference directly from your browser via <code>api.groq.com</code>. Your key is stored locally in your browser's <code>localStorage</code>.
+      </p>
+      <input type="password" id="api-key-input" class="modal-input" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btn-clear-key">Use Demo Mode</button>
+        <button class="btn btn-primary" id="btn-save-key">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
