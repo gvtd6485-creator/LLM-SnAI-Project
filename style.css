@@ -140,8 +140,12 @@ body {
   transition: border-color .15s;
 }
 .key-btn:hover { border-color: var(--primary); }
-.status-led { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-.status-led.live { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 6px var(--emerald); transform: scale(1); }
+  50% { box-shadow: 0 0 12px var(--emerald); transform: scale(1.15); }
+}
+.status-led { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); transition: all .2s; }
+.status-led.live { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); animation: pulseGlow 2s infinite ease-in-out; }
 
 .author-chip {
   display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px;

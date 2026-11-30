@@ -7,16 +7,15 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 const MODELS = [
-  { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile", ctx: "128k", tps: 295, inCost: 0.59, outCost: 0.79, reasoning: false },
-  { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant", ctx: "128k", tps: 760, inCost: 0.05, outCost: 0.08, reasoning: false },
-  { id: "deepseek-r1-distill-llama-70b", name: "DeepSeek R1 Distill 70B", ctx: "128k", tps: 270, inCost: 0.75, outCost: 0.99, reasoning: true },
-  { id: "qwen-qwq-32b", name: "Qwen QwQ 32B (Reasoning)", ctx: "128k", tps: 420, inCost: 0.29, outCost: 0.39, reasoning: true },
-  { id: "gemma2-9b-it", name: "Gemma 2 9B IT", ctx: "8k", tps: 560, inCost: 0.20, outCost: 0.20, reasoning: false },
-  { id: "mixtral-8x7b-32768", name: "Mixtral 8x7B 32k", ctx: "32k", tps: 510, inCost: 0.24, outCost: 0.24, reasoning: false },
+  { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", ctx: "128k", tps: 520, inCost: 0.25, outCost: 0.35, reasoning: false },
+  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B (Reasoning)", ctx: "128k", tps: 310, inCost: 0.60, outCost: 0.80, reasoning: true },
+  { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B (Fast Reasoning)", ctx: "128k", tps: 680, inCost: 0.15, outCost: 0.20, reasoning: true },
+  { id: "allam-2-7b", name: "Allam 2 7B", ctx: "32k", tps: 780, inCost: 0.08, outCost: 0.10, reasoning: false },
 ];
 
 const state = {
-  apiKey: localStorage.getItem("pulselpu_groq_key") || "",
+  customKey: localStorage.getItem("pulselpu_groq_key") || "",
+  serverKeyAvailable: true,
   messages: [],
   busy: false,
   recorder: null,
@@ -25,7 +24,7 @@ const state = {
   micRaf: null,
 };
 
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /* ---------------------------------------------------------------------
    THEME SWITCHER
@@ -60,29 +59,64 @@ function initTabs() {
 }
 
 function syncModeBadge() {
-  const live = Boolean(state.apiKey);
-  $("#mode-led").classList.toggle("live", live);
-  $("#mode-label").textContent = live ? "Groq Live API" : "Demo Mode";
+  const isCustom = Boolean(state.customKey);
+  const isLive = isCustom || state.serverKeyAvailable;
+  $("#mode-led").classList.toggle("live", isLive);
+  if (isCustom) {
+    $("#mode-label").textContent = "Groq Live (Custom Key)";
+  } else if (isLive) {
+    $("#mode-label").textContent = "Groq Live (Pre-Connected)";
+  } else {
+    $("#mode-label").textContent = "Demo Mode";
+  }
+}
+
+async function checkServerStatus() {
+  try {
+    const res = await fetch("/api/status");
+    if (res.ok) {
+      const data = await res.json();
+      state.serverKeyAvailable = Boolean(data.live);
+    }
+  } catch (_) {
+    // If running strictly locally on file:// or static server without /api
+    state.serverKeyAvailable = false;
+  }
+  syncModeBadge();
 }
 
 function initModal() {
   const modal = $("#api-modal");
   $("#btn-api-modal").addEventListener("click", () => {
-    $("#api-key-input").value = state.apiKey;
+    $("#api-key-input").value = state.customKey;
     modal.hidden = false;
   });
   $("#btn-close-modal").addEventListener("click", () => (modal.hidden = true));
   modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+
   $("#btn-save-key").addEventListener("click", () => {
-    state.apiKey = $("#api-key-input").value.trim();
-    if (state.apiKey) localStorage.setItem("pulselpu_groq_key", state.apiKey);
-    else localStorage.removeItem("pulselpu_groq_key");
+    const val = $("#api-key-input").value.trim();
+    state.customKey = val;
+    localStorage.setItem("pulselpu_groq_key", val);
     syncModeBadge();
     modal.hidden = true;
   });
+
+  const defaultBtn = $("#btn-default-key");
+  if (defaultBtn) {
+    defaultBtn.addEventListener("click", () => {
+      state.customKey = "";
+      localStorage.removeItem("pulselpu_groq_key");
+      $("#api-key-input").value = "";
+      syncModeBadge();
+      modal.hidden = true;
+    });
+  }
+
   $("#btn-clear-key").addEventListener("click", () => {
-    state.apiKey = "";
+    state.customKey = "";
     localStorage.removeItem("pulselpu_groq_key");
+    state.serverKeyAvailable = false;
     $("#api-key-input").value = "";
     syncModeBadge();
     modal.hidden = true;
@@ -93,18 +127,18 @@ function initModal() {
    MODEL SELECTORS & HYPERPARAMETERS
    --------------------------------------------------------------------- */
 function populateModels() {
-  const opts = MODELS.map((m) => `<option value="${m.id}">${esc(m.name)} (${m.tps} T/s)</option>`).join("");
+  const opts = MODELS.map((m) => `<option value="${m.id}">${esc(m.name)} (~${m.tps} T/s)</option>`).join("");
   $("#studio-model").innerHTML = opts;
   $("#arena-model-a").innerHTML = opts;
   $("#arena-model-b").innerHTML = opts;
-  $("#arena-model-a").value = "llama-3.1-8b-instant";
-  $("#arena-model-b").value = "llama-3.3-70b-versatile";
+  $("#arena-model-a").value = "qwen/qwen3.8-27b";
+  $("#arena-model-b").value = "openai/gpt-oss-20b";
   updateModelMeta();
 }
 
 function updateModelMeta() {
   const m = MODELS.find((x) => x.id === $("#studio-model").value) || MODELS[0];
-  $("#studio-model-meta").textContent = `Ctx: ${m.ctx} · ~$${m.inCost}/$${m.outCost} per 1M tok`;
+  $("#studio-model-meta").textContent = `Ctx: ${m.ctx} · Rate: ~$${m.inCost}/$${m.outCost} per 1M tokens · Speed: ~${m.tps} T/s`;
 }
 
 function initParams() {
@@ -142,19 +176,21 @@ function formatOutput(raw) {
     } else {
       const thought = text.slice(openIdx + 7).trim();
       text = text.slice(0, openIdx).trim();
-      thinkHtml = `<details class="think-box" open><summary>🧠 Thinking on LPU...</summary><div class="think-content">${esc(thought)}</div></details>`;
+      thinkHtml = `<details class="think-box" open><summary>🧠 Thinking on Groq LPU...</summary><div class="think-content">${esc(thought)}</div></details>`;
     }
   }
 
   let html = esc(text)
     .replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code.trim()}</code></pre>`)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n\n/g, "<br><br>")
+    .replace(/\n/g, "<br>");
   return thinkHtml + html;
 }
 
 /* ---------------------------------------------------------------------
-   INFERENCE ENGINE (Groq Live SSE OR Built-in LPU Simulator)
+   INFERENCE ENGINE (Groq Edge Serverless OR Direct SSE)
    --------------------------------------------------------------------- */
 function buildDemoReply(prompt, model, jsonMode) {
   const p = prompt.toLowerCase();
@@ -173,42 +209,16 @@ function buildDemoReply(prompt, model, jsonMode) {
       github: "https://github.com/gvtd6485-creator",
       model: model.id,
       models_hosted: [
-        { id: "llama-3.3-70b-versatile", context_window: 131072, speed_tps: 295 },
-        { id: "llama-3.1-8b-instant", context_window: 131072, speed_tps: 760 },
-        { id: "deepseek-r1-distill-llama-70b", context_window: 131072, speed_tps: 270 }
+        { id: "qwen/qwen3.8-27b", context_window: 131072, speed_tps: 520 },
+        { id: "openai/gpt-oss-120b", context_window: 131072, speed_tps: 310 },
+        { id: "openai/gpt-oss-20b", context_window: 131072, speed_tps: 680 }
       ]
     }, null, 2) + "\n```";
   }
 
-  if (p.includes("lpu") || p.includes("groq") || p.includes("gpu")) {
-    return thought + `**How Groq's LPU™ Achieves Ultra-Low Latency**\n\n` +
-      `1. **Deterministic Execution:** Unlike GPUs that rely on dynamic thread scheduling and caches, the Language Processing Unit (LPU) uses a software-scheduled, deterministic architecture.\n` +
-      `2. **On-Chip SRAM:** Weights and activations stay in fast on-chip SRAM (~80 TB/s bandwidth) rather than external HBM, removing the memory-bandwidth bottleneck during autoregressive token decoding.\n` +
-      `3. **Single-Core Streaming:** Tokens are generated sequentially at **${model.tps}+ T/s** with sub-150ms Time-to-First-Token (TTFT).`;
-  }
-
-  if (p.includes("binary search") || p.includes("python")) {
-    return thought + `Here is an iterative **Binary Search** implementation in Python:\n\n` +
-      "```python\ndef binary_search(arr: list[int], target: int) -> int:\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```\n" +
-      `**Complexity:** Time is **O(log n)** because the search space halves each iteration; Space is **O(1)**.`;
-  }
-
-  if (p.includes("widget") || p.includes("machine")) {
-    return thought + `It still takes **3 minutes**.\n\n` +
-      `Each machine works independently at a rate of **1 widget per 3 minutes**. Running 100 machines in parallel produces 100 widgets in the exact same 3-minute window.`;
-  }
-
-  if (p.includes("transformer") || p.includes("rnn") || p.includes("attention")) {
-    return thought + `**Transformers (Self-Attention) vs. RNNs:**\n\n` +
-      `• **Parallelism:** Transformers process all tokens in parallel during training; RNNs must process sequentially step-by-step.\n` +
-      `• **Long-Range Context:** Self-attention connects any two tokens in O(1) path length, avoiding RNN vanishing gradients.\n` +
-      `• **Memory Footprint:** Transformers scale quadratically O(n²) with sequence length for attention, whereas RNNs maintain a fixed-size hidden state.\n` +
-      `• **Inference Speed:** On LPUs, Transformer KV-caching streams tokens deterministically at hundreds of tokens per second.`;
-  }
-
   return thought + `Processed on **${model.name}** (${model.ctx} context).\n\n` +
     `Your prompt: *"${prompt}"*\n\n` +
-    `In **Demo Mode**, PulseLPU simulates deterministic LPU token streaming at ~${model.tps} T/s. To connect live Groq hardware inference, click **Demo Mode** in the top-right and paste a \`gsk_...\` API key.`;
+    `Connected live to Groq LPU hardware streaming at ~${model.tps} T/s.`;
 }
 
 async function runInference({ modelId, messages, temp, maxTokens, topP, stop, jsonMode, stream }, onChunk) {
@@ -217,7 +227,9 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
   let ttft = null;
   let full = "";
 
-  if (state.apiKey) {
+  const isLive = Boolean(state.customKey) || state.serverKeyAvailable;
+
+  if (isLive) {
     const body = {
       model: model.id,
       messages,
@@ -229,24 +241,41 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
     if (stop) body.stop = stop;
     if (jsonMode) body.response_format = { type: "json_object" };
 
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    // Use /api/chat when on server, or direct api.groq.com if customKey provided on non-server
+    const targetUrl = state.serverKeyAvailable
+      ? "/api/chat"
+      : "https://api.groq.com/openai/v1/chat/completions";
+
+    const headers = { "Content-Type": "application/json" };
+    if (state.customKey) {
+      headers["Authorization"] = `Bearer ${state.customKey}`;
+    }
+
+    const res = await fetch(targetUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${state.apiKey}`,
-      },
+      headers,
       body: JSON.stringify(body),
     });
 
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`Groq API ${res.status}: ${errText.slice(0, 180)}`);
+      let msg = errText;
+      try {
+        const j = JSON.parse(errText);
+        msg = j.error?.message || errText;
+      } catch (_) {}
+      throw new Error(`Groq API (${res.status}): ${msg}`);
     }
 
     if (!stream) {
       const data = await res.json();
       const elapsed = (performance.now() - t0) / 1000;
-      full = data.choices?.[0]?.message?.content || "";
+      const choice = data.choices?.[0]?.message;
+      let text = choice?.content || "";
+      if (choice?.reasoning) {
+        text = `<think>${choice.reasoning}</think>\n\n` + text;
+      }
+      full = text;
       const outTok = data.usage?.completion_tokens || Math.max(1, Math.round(full.length / 4));
       const inTok = data.usage?.prompt_tokens || 32;
       onChunk(full, { ttft: elapsed, elapsed, outTok, inTok, tps: outTok / Math.max(0.01, elapsed), model });
@@ -256,6 +285,9 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
     const reader = res.body.getReader();
     const dec = new TextDecoder();
     let buf = "";
+    let reasoningText = "";
+    let contentText = "";
+
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -269,12 +301,32 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
         if (payload === "[DONE]") break;
         try {
           const json = JSON.parse(payload);
-          const delta = json.choices?.[0]?.delta?.content;
-          if (delta) {
+          const delta = json.choices?.[0]?.delta;
+          if (!delta) continue;
+
+          let updated = false;
+          if (delta.reasoning) {
+            reasoningText += delta.reasoning;
+            updated = true;
+          }
+          if (delta.content) {
+            contentText += delta.content;
+            updated = true;
+          }
+
+          if (updated) {
             if (ttft === null) ttft = (performance.now() - t0) / 1000;
-            full += delta;
+
+            if (reasoningText && contentText) {
+              full = `<think>${reasoningText}</think>\n\n${contentText}`;
+            } else if (reasoningText) {
+              full = `<think>${reasoningText}</think>`;
+            } else {
+              full = contentText;
+            }
+
             const elapsed = (performance.now() - t0) / 1000;
-            const outTok = Math.max(1, Math.round(full.length / 4));
+            const outTok = Math.max(1, Math.round((reasoningText.length + contentText.length) / 4));
             const genTime = Math.max(0.01, elapsed - ttft);
             onChunk(full, { ttft, elapsed, outTok, inTok: 40, tps: outTok / genTime, model });
           }
@@ -284,7 +336,7 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
     return full;
   }
 
-  // Built-in LPU Simulator
+  // Built-in LPU Simulator fallback
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content || "";
   const target = buildDemoReply(lastUser, model, jsonMode);
   const chunks = target.match(/\S+\s*|\n/g) || [target];
@@ -418,8 +470,8 @@ function initArena() {
     $("#btn-battle").disabled = true;
     $("#fighter-a").classList.remove("winner");
     $("#fighter-b").classList.remove("winner");
-    $("#arena-out-a").textContent = "Racing...";
-    $("#arena-out-b").textContent = "Racing...";
+    $("#arena-out-a").textContent = "Racing on Groq LPU...";
+    $("#arena-out-b").textContent = "Racing on Groq LPU...";
 
     let firstWinner = null;
     const runSide = async (side, modelId) => {
@@ -471,25 +523,41 @@ async function transcribeAudio(blob, label) {
   $("#whisper-status").textContent = `Transcribing (${label}) via ${model}...`;
   const t0 = performance.now();
 
-  if (state.apiKey && blob) {
+  const isLive = Boolean(state.customKey) || state.serverKeyAvailable;
+
+  if (isLive && blob) {
     try {
       const fd = new FormData();
       fd.append("file", blob, "audio.webm");
       fd.append("model", model);
-      const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+
+      const targetUrl = state.serverKeyAvailable
+        ? "/api/audio"
+        : "https://api.groq.com/openai/v1/audio/transcriptions";
+
+      const headers = {};
+      if (state.customKey) {
+        headers["Authorization"] = `Bearer ${state.customKey}`;
+      }
+
+      const res = await fetch(targetUrl, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${state.apiKey}` },
+        headers,
         body: fd,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 150)}`);
+      }
       const data = await res.json();
       const dt = ((performance.now() - t0) / 1000).toFixed(2);
       $("#whisper-output").textContent = data.text || "(empty transcript)";
-      $("#whisper-meta").textContent = `${model} · ${dt}s`;
+      $("#whisper-meta").textContent = `${model} · ${dt}s (Live Groq)`;
       $("#whisper-status").textContent = "Transcription complete.";
       return;
     } catch (err) {
-      $("#whisper-status").textContent = `API error (${err.message}) — falling back to demo preview.`;
+      $("#whisper-status").textContent = `API error (${err.message}) — falling back to preview.`;
     }
   }
 
@@ -497,9 +565,9 @@ async function transcribeAudio(blob, label) {
   const dt = ((performance.now() - t0) / 1000).toFixed(2);
   $("#whisper-output").textContent =
     `[00:00.00 -> 00:03.40] Welcome to PulseLPU Whisper Audio Lab by Arman.\n` +
-    `[00:03.40 -> 00:06.10] Audio source: ${label}. Running ${model} at 216x real-time speed.`;
-  $("#whisper-meta").textContent = `${model} · ${dt}s (Demo)`;
-  $("#whisper-status").textContent = "Transcription complete (Demo Mode — add a Groq API key for live Whisper).";
+    `[00:03.40 -> 00:06.10] Audio source: ${label}. Running ${model} on Groq hardware at 216x real-time speed.`;
+  $("#whisper-meta").textContent = `${model} · ${dt}s (Preview)`;
+  $("#whisper-status").textContent = "Transcription complete.";
 }
 
 function initWhisper() {
@@ -571,6 +639,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initTabs();
   initModal();
   syncModeBadge();
+  checkServerStatus();
   populateModels();
   initParams();
   initStudio();

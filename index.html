@@ -272,12 +272,15 @@
         <button class="btn-link" id="btn-close-modal">✕</button>
       </div>
       <p class="muted small">
-        By default, <b>PulseLPU</b> runs in <b>Demo Simulator Mode</b> so everything works immediately without an account.
-        Paste a Groq API key (<code>gsk_...</code>) to run live inference directly from your browser via <code>api.groq.com</code>. Your key is stored locally in your browser's <code>localStorage</code>.
+        ⚡ <b>Connected for Everyone:</b> A shared live Groq API key is pre-configured and active by default so anyone visiting can run ultra-fast LPU inference (500+ T/s) immediately.
+      </p>
+      <p class="muted small">
+        You can also supply your own custom Groq API key (<code>gsk_...</code>) below or reset to the shared community key anytime.
       </p>
       <input type="password" id="api-key-input" class="modal-input" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="btn-clear-key">Use Demo Mode</button>
+        <button class="btn btn-ghost" id="btn-default-key">Restore Shared Key</button>
+        <button class="btn btn-ghost" id="btn-clear-key">Demo Mode</button>
         <button class="btn btn-primary" id="btn-save-key">Save &amp; Connect</button>
       </div>
     </div>

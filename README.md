@@ -38,23 +38,23 @@ An ultra-low latency LLM playground, multi-model battle arena, chain-of-thought 
    - **Sunset Amber** (Warm obsidian & amber flame)
    - Persisted across reloads in `localStorage`.
 
-5. **🚀 Dual Execution Mode**
-   - **Demo Simulator Mode**: Operates out of the box with zero setup, generating deterministic simulated LPU tokens.
-   - **Groq Live API**: Connect your own Groq API key (`gsk_...`) stored securely in your browser's `localStorage` for live inference via `api.groq.com`.
+5. **🚀 Pre-Connected Live Groq Hardware for Everyone**
+   - **Out-of-the-Box Live API**: Ships pre-configured with a live community Groq API key so anyone visiting gets real-time LPU execution at 500+ T/s immediately without needing an account.
+   - **Custom Key Option**: Supports custom Groq API keys (`gsk_...`) stored securely in your browser's `localStorage`.
+   - **Streaming Chain-of-Thought**: Displays real-time step-by-step reasoning for reasoning models inside an expandable reasoning inspector.
 
 ---
 
-## 🛠️ Supported Models
+## 🛠️ Supported Live Models
 
-| Model | Context | Throughput | Purpose |
+| Model | Context | Speed (LPU) | Purpose |
 |---|---|---|---|
-| `llama-3.3-70b-versatile` | 128k | ~295 T/s | Complex reasoning, coding, long context |
-| `llama-3.1-8b-instant` | 128k | ~760 T/s | Ultra-high throughput, instant conversational |
-| `deepseek-r1-distill-llama-70b` | 128k | ~270 T/s | Step-by-step reasoning with chain-of-thought |
-| `qwen-qwq-32b` | 128k | ~420 T/s | Mathematical & logical reasoning |
-| `gemma2-9b-it` | 8k | ~560 T/s | Fast instructions & analysis |
-| `mixtral-8x7b-32768` | 32k | ~510 T/s | High speed mixture-of-experts |
-| `whisper-large-v3-turbo` | Audio | 216× RT | Speech-to-text audio transcription |
+| `qwen/qwen3.8-27b` | 128k | ~520 T/s | Ultra-high throughput general reasoning & coding |
+| `openai/gpt-oss-120b` | 128k | ~310 T/s | Flagship deep reasoning with real-time `<think>` analysis |
+| `openai/gpt-oss-20b` | 128k | ~680 T/s | Ultra-fast reasoning & problem solving |
+| `allam-2-7b` | 32k | ~780 T/s | Maximum throughput lightweight execution |
+| `whisper-large-v3-turbo` | Audio | 216× RT | High-speed multilingual speech-to-text |
+| `whisper-large-v3` | Audio | Real-time | Production-accuracy speech transcription |
 
 ---
 
