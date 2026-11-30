@@ -4,8 +4,11 @@ Built by **Arman** ([@gvtd6485-creator](https://github.com/gvtd6485-creator))
 
 An ultra-low latency LLM playground, multi-model battle arena, chain-of-thought inspector, and Whisper audio transcription lab optimized for Groq LPUs.
 
+🌐 **Live Demo:** [https://llm-snai-project.vercel.app](https://llm-snai-project.vercel.app)
+
 ![PulseLPU Preview](https://img.shields.io/badge/Speed-760%2B%20T%2Fs-violet?style=for-the-badge&logo=fastapi)
 ![Groq](https://img.shields.io/badge/Hardware-Groq%20LPU-06b6d4?style=for-the-badge)
+![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)
 ![License](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)
 
 ---
