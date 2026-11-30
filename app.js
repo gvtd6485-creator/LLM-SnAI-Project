@@ -1,6 +1,6 @@
 /* =====================================================================
    PulseLPU — Groq LLM Playground, Battle Arena & Whisper Lab
-   Author: Arman (@gvtd6485)
+   Author: Arman (@gvtd6485 / gvtd6485-creator)
    ===================================================================== */
 
 const $ = (s) => document.querySelector(s);
@@ -17,7 +17,6 @@ const MODELS = [
 
 const state = {
   apiKey: localStorage.getItem("pulselpu_groq_key") || "",
-  theme: localStorage.getItem("pulselpu_theme") || "violet",
   messages: [],
   busy: false,
   recorder: null,
@@ -32,15 +31,15 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
    THEME SWITCHER
    --------------------------------------------------------------------- */
 function initTheme() {
+  const savedTheme = localStorage.getItem("pulselpu_theme") || "violet";
   const selector = $("#theme-selector");
   if (selector) {
-    selector.value = state.theme;
-    document.documentElement.setAttribute("data-theme", state.theme);
+    selector.value = savedTheme;
+    document.documentElement.setAttribute("data-theme", savedTheme);
     selector.addEventListener("change", (e) => {
-      const val = e.target.value;
-      state.theme = val;
-      document.documentElement.setAttribute("data-theme", val);
-      localStorage.setItem("pulselpu_theme", val);
+      const theme = e.target.value;
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("pulselpu_theme", theme);
     });
   }
 }
@@ -171,7 +170,7 @@ function buildDemoReply(prompt, model, jsonMode) {
     return thought + "```json\n" + JSON.stringify({
       playground: "PulseLPU",
       author: "Arman",
-      github: "gvtd6485-creator",
+      github: "https://github.com/gvtd6485-creator",
       model: model.id,
       models_hosted: [
         { id: "llama-3.3-70b-versatile", context_window: 131072, speed_tps: 295 },
@@ -183,33 +182,33 @@ function buildDemoReply(prompt, model, jsonMode) {
 
   if (p.includes("lpu") || p.includes("groq") || p.includes("gpu")) {
     return thought + `**How Groq's LPU™ Achieves Ultra-Low Latency**\n\n` +
-      `1. **Deterministic Execution:** Unlike traditional GPUs that rely on dynamic thread scheduling and multi-level caching, Groq's Language Processing Unit (LPU) uses a software-scheduled, deterministic tensor streaming architecture.\n` +
-      `2. **On-Chip SRAM:** Model weights and KV-cache activations reside in high-bandwidth on-chip SRAM (~80 TB/s), avoiding external HBM bottlenecks during autoregressive token generation.\n` +
-      `3. **High Throughput Streaming:** Generates tokens at sustained speeds of **${model.tps}+ T/s** with sub-150ms Time-to-First-Token (TTFT).`;
+      `1. **Deterministic Execution:** Unlike GPUs that rely on dynamic thread scheduling and caches, the Language Processing Unit (LPU) uses a software-scheduled, deterministic architecture.\n` +
+      `2. **On-Chip SRAM:** Weights and activations stay in fast on-chip SRAM (~80 TB/s bandwidth) rather than external HBM, removing the memory-bandwidth bottleneck during autoregressive token decoding.\n` +
+      `3. **Single-Core Streaming:** Tokens are generated sequentially at **${model.tps}+ T/s** with sub-150ms Time-to-First-Token (TTFT).`;
   }
 
   if (p.includes("binary search") || p.includes("python")) {
-    return thought + `Here is an efficient **Binary Search** implementation in Python:\n\n` +
-      "```python\ndef binary_search(arr: list[int], target: int) -> int:\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```\n" +
-      `**Complexity:** Time Complexity is **O(log n)** because the search window is halved every step. Space Complexity is **O(1)**.`;
+    return thought + `Here is an iterative **Binary Search** implementation in Python:\n\n` +
+      "```python\ndef binary_search(arr: list[int], target: int) -> int:\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```\n" +
+      `**Complexity:** Time is **O(log n)** because the search space halves each iteration; Space is **O(1)**.`;
   }
 
   if (p.includes("widget") || p.includes("machine")) {
     return thought + `It still takes **3 minutes**.\n\n` +
-      `Each machine independently crafts **1 widget in 3 minutes**. Running 100 machines concurrently outputs 100 widgets in the exact same 3-minute period.`;
+      `Each machine works independently at a rate of **1 widget per 3 minutes**. Running 100 machines in parallel produces 100 widgets in the exact same 3-minute window.`;
   }
 
   if (p.includes("transformer") || p.includes("rnn") || p.includes("attention")) {
     return thought + `**Transformers (Self-Attention) vs. RNNs:**\n\n` +
-      `• **Parallelism:** Transformers compute attention across all tokens concurrently; RNNs require sequential step-by-step state propagation.\n` +
-      `• **Long-Range Context:** Multi-head attention connects arbitrary token pairs in O(1) distance, overcoming RNN vanishing gradient issues.\n` +
-      `• **Memory Footprint:** Transformer attention scales quadratically O(n²) with context length, whereas RNNs maintain fixed hidden state size.\n` +
-      `• **Hardware Efficiency:** LPUs execute Transformer matrix multiplications with ultra-high deterministic throughput.`;
+      `• **Parallelism:** Transformers process all tokens in parallel during training; RNNs must process sequentially step-by-step.\n` +
+      `• **Long-Range Context:** Self-attention connects any two tokens in O(1) path length, avoiding RNN vanishing gradients.\n` +
+      `• **Memory Footprint:** Transformers scale quadratically O(n²) with sequence length for attention, whereas RNNs maintain a fixed-size hidden state.\n` +
+      `• **Inference Speed:** On LPUs, Transformer KV-caching streams tokens deterministically at hundreds of tokens per second.`;
   }
 
-  return thought + `Processed on **${model.name}** (${model.ctx} context window).\n\n` +
+  return thought + `Processed on **${model.name}** (${model.ctx} context).\n\n` +
     `Your prompt: *"${prompt}"*\n\n` +
-    `In **Demo Mode**, PulseLPU simulates Groq LPU deterministic streaming at ~${model.tps} T/s. To execute live hardware inference, click **Demo Mode** in the header and paste your Groq API key (\`gsk_...\`).`;
+    `In **Demo Mode**, PulseLPU simulates deterministic LPU token streaming at ~${model.tps} T/s. To connect live Groq hardware inference, click **Demo Mode** in the top-right and paste a \`gsk_...\` API key.`;
 }
 
 async function runInference({ modelId, messages, temp, maxTokens, topP, stop, jsonMode, stream }, onChunk) {
@@ -460,12 +459,10 @@ function initArena() {
    WHISPER LAB
    --------------------------------------------------------------------- */
 function drawIdleMic() {
-  const c = $("#mic-canvas");
-  if (!c) return;
-  const ctx = c.getContext("2d");
+  const c = $("#mic-canvas"), ctx = c.getContext("2d");
   c.width = c.clientWidth || 600;
   ctx.clearRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = "#262940";
+  ctx.strokeStyle = "#272732";
   ctx.beginPath(); ctx.moveTo(0, c.height / 2); ctx.lineTo(c.width, c.height / 2); ctx.stroke();
 }
 
@@ -554,7 +551,7 @@ function initWhisper() {
         const bw = c.width / data.length;
         for (let i = 0; i < data.length; i++) {
           const h = (data[i] / 255) * (c.height - 8);
-          ctx.fillStyle = "#8b5cf6";
+          ctx.fillStyle = "#06b6d4";
           ctx.fillRect(i * bw, c.height - h, Math.max(2, bw - 2), h);
         }
         state.micRaf = requestAnimationFrame(draw);
