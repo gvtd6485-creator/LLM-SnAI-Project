@@ -101,14 +101,15 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span class="role-pill role-sys">System Prompt</span>
                 <select id="persona-preset" class="mini-select" title="Switch Assistant Persona">
-                  <option value="arman">👤 Md Arman Assistant (Knows Profile &amp; Projects)</option>
-                  <option value="architect">⚡ Technical Architect</option>
+                  <option value="general">⚡ General AI Assistant (Normal)</option>
+                  <option value="architect">🛠️ Technical Architect</option>
                   <option value="reasoner">🧠 Deep Reasoner</option>
+                  <option value="arman">👤 Md Arman Assistant (Profile Mode)</option>
                 </select>
               </div>
               <span class="muted small">Persists automatically</span>
             </div>
-            <textarea id="system-prompt" class="sys-input" rows="3"></textarea>
+            <textarea id="system-prompt" class="sys-input" rows="2"></textarea>
           </div>
           <!-- Dynamic conversation messages go here -->
           <div id="chat-history"></div>
@@ -117,13 +118,13 @@
         <!-- Prompt Presets & Composer -->
         <div class="composer-wrap">
           <div class="presets">
-            <span class="muted small">Ask / Quick prompts:</span>
-            <button class="chip" data-prompt="Who is Md Arman and what is his educational background?">👤 About Md Arman</button>
-            <button class="chip" data-prompt="Summarize Md Arman's projects (PulseLPU, AuraVox AI, S&AI 10 PRs, and MiniGit) with links.">🚀 Arman's Projects</button>
+            <span class="muted small">Quick prompts:</span>
             <button class="chip" data-prompt="Explain how Groq's LPU achieves 500+ tokens/sec compared to traditional GPUs.">⚡ LPU Architecture</button>
             <button class="chip" data-prompt="Write a Python function for binary search with time complexity analysis.">🐍 Binary Search</button>
             <button class="chip" data-prompt="Think step-by-step: If 3 machines take 3 minutes to make 3 widgets, how long do 100 machines take to make 100 widgets?">🧠 Reasoning Riddle</button>
-            <button class="chip" data-prompt="Return a strict JSON summary of Md Arman's skills, projects, university, and links.">📦 Profile JSON</button>
+            <button class="chip" data-prompt="Explain photosynthesis in 4 concise bullet points.">🌿 Photosynthesis</button>
+            <button class="chip" data-prompt="Return a strict JSON object listing the top 3 open-source programming languages and their primary use cases.">📦 JSON Output</button>
+            <button class="chip" data-prompt="Who is Md Arman and what projects has he built?">👤 About Md Arman</button>
           </div>
           <div class="composer">
             <textarea id="user-prompt" rows="2" placeholder="Ask about Md Arman, test Groq LPU models, or request Python code... (Enter to send)"></textarea>

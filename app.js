@@ -13,17 +13,23 @@ const MODELS = [
   { id: "allam-2-7b", name: "Allam 2 7B (Ultra-Fast)", ctx: "32k", tps: 780, inCost: 0.08, outCost: 0.10, reasoning: false },
 ];
 
-const PERSONAS = {
-  arman: `You are PulseLPU, an ultra-fast AI assistant built by Md Arman. If anyone asks about Md Arman, answer accurately using only these verified facts:
+const ARMAN_CONTEXT = `Verified profile facts for Md Arman (use ONLY when the user asks about Md Arman, his background, or his projects):
 - Full Name: Md Arman | Course URN: e26b07f0776
 - Education: 1st-year B.Tech CSE (AI/ML) student (2026–2030) at Newton School of Technology (Pune Campus) under Ajeenkya DY Patil University. Class X CBSE: 93% (2023, Grizzly Vidyalaya, Telaiya Dam, Jharkhand). Holds an NCC 'A' Certificate (Mar 2023).
 - Core Skills: Python, HTML5, CSS3, Bash/POSIX Shell, Git Internals (SHA-1/zlib, interactive rebase, subprocess QA suites), C (basics), SQL (foundational), Groq LPU & Whisper APIs, Vercel.
 - Projects: (1) PulseLPU — Groq LLM Studio & Battle Arena (https://llm-snai-project.vercel.app), (2) AuraVox AI — Neural TTS & Acoustic Studio (https://auravox-tts-ai.vercel.app), (3) S&AI Git Tips Verification Suite — 10 verified PRs (#100–#109, tasks R11-T041–R11-T050) in S-AI-Projects/tips, (4) MiniGit in Python.
-- Profiles & Contact: Portfolio: https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app | GitHub: https://github.com/gvtd6485-creator | LinkedIn: https://www.linkedin.com/in/mdarman64/ | Email: gvtd6485@gmail.com (Phone is kept private).
-Be concise, technical, and helpful.`,
-  architect: "You are PulseLPU, an expert software & AI systems architect built by Md Arman. Give concise, production-grade code, complexity analysis, and clear engineering trade-offs.",
-  reasoner: "You are PulseLPU running in deep analytical mode. Break complex problems into clear logical steps and verify edge cases before concluding."
+- Profiles & Contact: Portfolio: https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app | GitHub: https://github.com/gvtd6485-creator | LinkedIn: https://www.linkedin.com/in/mdarman64/ | Email: gvtd6485@gmail.com (Phone is kept private).`;
+
+const PERSONAS = {
+  general: "You are PulseLPU, a helpful, intelligent, and concise general-purpose AI assistant. Answer any user question accurately, naturally, and directly.",
+  architect: "You are PulseLPU, an expert software & AI systems architect. Give concise, production-grade code, complexity analysis, and clear engineering trade-offs.",
+  reasoner: "You are PulseLPU running in deep analytical mode. Break complex problems into clear logical steps and verify edge cases before concluding.",
+  arman: `You are PulseLPU in Md Arman Profile Mode. Answer questions concisely using the verified facts below.\n\n${ARMAN_CONTEXT}`,
 };
+
+function needsArmanContext(text) {
+  return /\b(arman|md arman|who (built|made|created|developed) (you|this|pulselpu)|your (creator|developer|author|maker)|auravox|minigit|e26b07f0776|nst pune|newton school|ajeenkya|grizzly vidyalaya|gvtd6485)\b/i.test(text || "");
+}
 
 const state = {
   customKey: localStorage.getItem("pulselpu_groq_key") || "",
@@ -76,18 +82,21 @@ function initTheme() {
 function initPersona() {
   const sysEl = $("#system-prompt");
   const sel = $("#persona-preset");
-  const savedSys = localStorage.getItem("pulselpu_system_prompt");
-  sysEl.value = savedSys || PERSONAS.arman;
+  const savedPreset = localStorage.getItem("pulselpu_persona_preset_v2") || "general";
+  const savedSys = localStorage.getItem("pulselpu_system_prompt_v2");
+  if (sel) sel.value = PERSONAS[savedPreset] ? savedPreset : "general";
+  sysEl.value = savedSys || PERSONAS[sel ? sel.value : "general"] || PERSONAS.general;
 
   sel.addEventListener("change", () => {
-    const p = PERSONAS[sel.value] || PERSONAS.arman;
+    const p = PERSONAS[sel.value] || PERSONAS.general;
     sysEl.value = p;
-    localStorage.setItem("pulselpu_system_prompt", p);
+    localStorage.setItem("pulselpu_persona_preset_v2", sel.value);
+    localStorage.setItem("pulselpu_system_prompt_v2", p);
     showToast("Updated System Persona");
   });
 
   sysEl.addEventListener("input", () => {
-    localStorage.setItem("pulselpu_system_prompt", sysEl.value);
+    localStorage.setItem("pulselpu_system_prompt_v2", sysEl.value);
   });
 }
 
@@ -252,26 +261,36 @@ document.addEventListener("click", (e) => {
    --------------------------------------------------------------------- */
 function buildDemoReply(prompt, model, jsonMode) {
   const p = prompt.toLowerCase();
+  const isArmanQuery = needsArmanContext(prompt);
   let thought = "";
   if (model.reasoning) {
-    thought = `<think>Analyzing prompt: "${prompt.slice(0, 80)}"\n1. Checking Md Arman profile context.\n2. Formatting accurate technical summary.</think>\n\n`;
+    thought = `<think>Analyzing prompt: "${prompt.slice(0, 80)}"\n1. Structuring a direct, accurate response.</think>\n\n`;
   }
 
   if (jsonMode || p.includes("json")) {
+    if (isArmanQuery || p.includes("profile")) {
+      return thought + "```json\n" + JSON.stringify({
+        name: "Md Arman",
+        urn: "e26b07f0776",
+        university: "Ajeenkya DY Patil University (NST Pune)",
+        skills: ["Python", "HTML5", "CSS3", "Bash", "Git Internals", "C (Basics)", "SQL"],
+        projects: [
+          { name: "PulseLPU", url: "https://llm-snai-project.vercel.app" },
+          { name: "AuraVox AI", url: "https://auravox-tts-ai.vercel.app" }
+        ],
+        portfolio: "https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app"
+      }, null, 2) + "\n```";
+    }
     return thought + "```json\n" + JSON.stringify({
-      name: "Md Arman",
-      urn: "e26b07f0776",
-      university: "Ajeenkya DY Patil University (NST Pune)",
-      skills: ["Python", "HTML5", "CSS3", "Bash", "Git Internals", "C (Basics)", "SQL"],
-      projects: [
-        { name: "PulseLPU", url: "https://llm-snai-project.vercel.app" },
-        { name: "AuraVox AI", url: "https://auravox-tts-ai.vercel.app" }
-      ],
-      portfolio: "https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app"
+      languages: [
+        { name: "Python", primary_use_case: "AI/ML, data science, automation, and backend services" },
+        { name: "Rust", primary_use_case: "Systems programming and memory-safe high-performance tooling" },
+        { name: "Go", primary_use_case: "Cloud infrastructure, distributed systems, and concurrency" }
+      ]
     }, null, 2) + "\n```";
   }
 
-  if (p.includes("arman") || p.includes("who is")) {
+  if (isArmanQuery) {
     return thought + "**Md Arman** (URN: `e26b07f0776`) is a 1st-year B.Tech CSE (AI/ML) student at **Newton School of Technology, Pune Campus** (**Ajeenkya DY Patil University**, 2026–2030).\n\n" +
       "- **Projects:** PulseLPU (`llm-snai-project.vercel.app`), AuraVox AI (`auravox-tts-ai.vercel.app`), 10 S&AI GitHub PRs (`#100–#109`), and MiniGit.\n" +
       "- **Skills:** Python, HTML5, CSS3, Bash/Shell, Git Internals, C (basics), SQL.\n" +
@@ -438,8 +457,17 @@ async function handleStudioRun() {
   const model = MODELS.find((m) => m.id === modelId) || MODELS[0];
   const { card, bodyEl } = appendMessageCard("assistant", `<span class="muted">Streaming on ${esc(model.name)}...</span>`, model.id);
 
+  const prevUsers = state.messages.filter((m) => m.role === "user");
+  const prevUserText = prevUsers.length >= 2 ? prevUsers[prevUsers.length - 2].content : "";
+  const attachArman = $("#persona-preset").value !== "arman" && (
+    needsArmanContext(text) || (/\b(his|him|he)\b/i.test(text) && needsArmanContext(prevUserText))
+  );
+  const sysContent = attachArman
+    ? `${$("#system-prompt").value.trim()}\n\n${ARMAN_CONTEXT}`
+    : $("#system-prompt").value.trim();
+
   const reqMessages = [
-    { role: "system", content: $("#system-prompt").value.trim() },
+    { role: "system", content: sysContent },
     ...state.messages.map((m) => ({ role: m.role, content: m.content })),
   ];
 
