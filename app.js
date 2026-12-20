@@ -1,6 +1,6 @@
 /* =====================================================================
-   PulseLPU — Groq LLM Playground, Battle Arena & Whisper Lab
-   Author: Arman (@gvtd6485 / gvtd6485-creator)
+   PulseLPU — Groq LLM Studio, Battle Arena & Whisper Lab
+   Author: Md Arman (@gvtd6485-creator | URN: e26b07f0776)
    ===================================================================== */
 
 const $ = (s) => document.querySelector(s);
@@ -10,13 +10,25 @@ const MODELS = [
   { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", ctx: "128k", tps: 520, inCost: 0.25, outCost: 0.35, reasoning: false },
   { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B (Reasoning)", ctx: "128k", tps: 310, inCost: 0.60, outCost: 0.80, reasoning: true },
   { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B (Fast Reasoning)", ctx: "128k", tps: 680, inCost: 0.15, outCost: 0.20, reasoning: true },
-  { id: "allam-2-7b", name: "Allam 2 7B", ctx: "32k", tps: 780, inCost: 0.08, outCost: 0.10, reasoning: false },
+  { id: "allam-2-7b", name: "Allam 2 7B (Ultra-Fast)", ctx: "32k", tps: 780, inCost: 0.08, outCost: 0.10, reasoning: false },
 ];
+
+const PERSONAS = {
+  arman: `You are PulseLPU, an ultra-fast AI assistant built by Md Arman. If anyone asks about Md Arman, answer accurately using only these verified facts:
+- Full Name: Md Arman | Course URN: e26b07f0776
+- Education: 1st-year B.Tech CSE (AI/ML) student (2026–2030) at Newton School of Technology (Pune Campus) under Ajeenkya DY Patil University. Class X CBSE: 93% (2023, Grizzly Vidyalaya, Telaiya Dam, Jharkhand). Holds an NCC 'A' Certificate (Mar 2023).
+- Core Skills: Python, HTML5, CSS3, Bash/POSIX Shell, Git Internals (SHA-1/zlib, interactive rebase, subprocess QA suites), C (basics), SQL (foundational), Groq LPU & Whisper APIs, Vercel.
+- Projects: (1) PulseLPU — Groq LLM Studio & Battle Arena (https://llm-snai-project.vercel.app), (2) AuraVox AI — Neural TTS & Acoustic Studio (https://auravox-tts-ai.vercel.app), (3) S&AI Git Tips Verification Suite — 10 verified PRs (#100–#109, tasks R11-T041–R11-T050) in S-AI-Projects/tips, (4) MiniGit in Python.
+- Profiles & Contact: Portfolio: https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app | GitHub: https://github.com/gvtd6485-creator | LinkedIn: https://www.linkedin.com/in/mdarman64/ | Email: gvtd6485@gmail.com (Phone is kept private).
+Be concise, technical, and helpful.`,
+  architect: "You are PulseLPU, an expert software & AI systems architect built by Md Arman. Give concise, production-grade code, complexity analysis, and clear engineering trade-offs.",
+  reasoner: "You are PulseLPU running in deep analytical mode. Break complex problems into clear logical steps and verify edge cases before concluding."
+};
 
 const state = {
   customKey: localStorage.getItem("pulselpu_groq_key") || "",
   serverKeyAvailable: true,
-  messages: [],
+  messages: JSON.parse(localStorage.getItem("pulselpu_chat_history") || "[]"),
   busy: false,
   recorder: null,
   recStream: null,
@@ -26,8 +38,25 @@ const state = {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+function showToast(msg) {
+  const t = $("#toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(state._toastTimer);
+  state._toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function copyText(text, label = "Copied to clipboard!") {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => showToast(label));
+  } else {
+    showToast(label);
+  }
+}
+
 /* ---------------------------------------------------------------------
-   THEME SWITCHER
+   THEME & PERSONA SWITCHER
    --------------------------------------------------------------------- */
 function initTheme() {
   const savedTheme = localStorage.getItem("pulselpu_theme") || "violet";
@@ -39,8 +68,27 @@ function initTheme() {
       const theme = e.target.value;
       document.documentElement.setAttribute("data-theme", theme);
       localStorage.setItem("pulselpu_theme", theme);
+      showToast(`Theme: ${e.target.options[e.target.selectedIndex].text}`);
     });
   }
+}
+
+function initPersona() {
+  const sysEl = $("#system-prompt");
+  const sel = $("#persona-preset");
+  const savedSys = localStorage.getItem("pulselpu_system_prompt");
+  sysEl.value = savedSys || PERSONAS.arman;
+
+  sel.addEventListener("change", () => {
+    const p = PERSONAS[sel.value] || PERSONAS.arman;
+    sysEl.value = p;
+    localStorage.setItem("pulselpu_system_prompt", p);
+    showToast("Updated System Persona");
+  });
+
+  sysEl.addEventListener("input", () => {
+    localStorage.setItem("pulselpu_system_prompt", sysEl.value);
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -77,9 +125,10 @@ async function checkServerStatus() {
     if (res.ok) {
       const data = await res.json();
       state.serverKeyAvailable = Boolean(data.live);
+    } else {
+      state.serverKeyAvailable = false;
     }
   } catch (_) {
-    // If running strictly locally on file:// or static server without /api
     state.serverKeyAvailable = false;
   }
   syncModeBadge();
@@ -100,18 +149,17 @@ function initModal() {
     localStorage.setItem("pulselpu_groq_key", val);
     syncModeBadge();
     modal.hidden = true;
+    showToast("Saved Groq API Key");
   });
 
-  const defaultBtn = $("#btn-default-key");
-  if (defaultBtn) {
-    defaultBtn.addEventListener("click", () => {
-      state.customKey = "";
-      localStorage.removeItem("pulselpu_groq_key");
-      $("#api-key-input").value = "";
-      syncModeBadge();
-      modal.hidden = true;
-    });
-  }
+  $("#btn-default-key").addEventListener("click", () => {
+    state.customKey = "";
+    localStorage.removeItem("pulselpu_groq_key");
+    $("#api-key-input").value = "";
+    checkServerStatus();
+    modal.hidden = true;
+    showToast("Restored Pre-Connected Key");
+  });
 
   $("#btn-clear-key").addEventListener("click", () => {
     state.customKey = "";
@@ -120,6 +168,7 @@ function initModal() {
     $("#api-key-input").value = "";
     syncModeBadge();
     modal.hidden = true;
+    showToast("Switched to Demo Mode");
   });
 }
 
@@ -157,11 +206,12 @@ function initParams() {
     $("#param-stop").value = "";
     $("#param-stream").checked = true;
     $("#param-json").checked = false;
+    showToast("Parameters reset");
   });
 }
 
 /* ---------------------------------------------------------------------
-   TEXT FORMATTER (Markdown-lite + <think> inspector)
+   TEXT FORMATTER (Markdown-lite + <think> + Copy Code)
    --------------------------------------------------------------------- */
 function formatOutput(raw) {
   let text = raw;
@@ -180,8 +230,8 @@ function formatOutput(raw) {
     }
   }
 
-  let html = esc(text)
-    .replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code.trim()}</code></pre>`)
+  const html = esc(text)
+    .replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => `<div class="code-wrap"><button type="button" class="code-copy-btn">Copy</button><pre><code>${code.trim()}</code></pre></div>`)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\n\n/g, "<br><br>")
@@ -189,36 +239,46 @@ function formatOutput(raw) {
   return thinkHtml + html;
 }
 
+document.addEventListener("click", (e) => {
+  const codeBtn = e.target.closest(".code-copy-btn");
+  if (codeBtn) {
+    const pre = codeBtn.parentElement.querySelector("code");
+    if (pre) copyText(pre.textContent, "Code copied!");
+  }
+});
+
 /* ---------------------------------------------------------------------
-   INFERENCE ENGINE (Groq Edge Serverless OR Direct SSE)
+   INFERENCE ENGINE (Groq Edge Serverless OR Direct SSE OR Demo Fallback)
    --------------------------------------------------------------------- */
 function buildDemoReply(prompt, model, jsonMode) {
   const p = prompt.toLowerCase();
   let thought = "";
   if (model.reasoning) {
-    thought = `<think>Analyzing prompt: "${prompt.slice(0, 80)}..."\n` +
-      `1. Identify core intent and technical constraints.\n` +
-      `2. Structure a concise, accurate response optimized for LPU streaming.\n` +
-      `3. Verify formatting${jsonMode ? " (strict JSON requested)" : ""}.\n</think>\n\n`;
+    thought = `<think>Analyzing prompt: "${prompt.slice(0, 80)}"\n1. Checking Md Arman profile context.\n2. Formatting accurate technical summary.</think>\n\n`;
   }
 
   if (jsonMode || p.includes("json")) {
     return thought + "```json\n" + JSON.stringify({
-      playground: "PulseLPU",
-      author: "Arman",
-      github: "https://github.com/gvtd6485-creator",
-      model: model.id,
-      models_hosted: [
-        { id: "qwen/qwen3.8-27b", context_window: 131072, speed_tps: 520 },
-        { id: "openai/gpt-oss-120b", context_window: 131072, speed_tps: 310 },
-        { id: "openai/gpt-oss-20b", context_window: 131072, speed_tps: 680 }
-      ]
+      name: "Md Arman",
+      urn: "e26b07f0776",
+      university: "Ajeenkya DY Patil University (NST Pune)",
+      skills: ["Python", "HTML5", "CSS3", "Bash", "Git Internals", "C (Basics)", "SQL"],
+      projects: [
+        { name: "PulseLPU", url: "https://llm-snai-project.vercel.app" },
+        { name: "AuraVox AI", url: "https://auravox-tts-ai.vercel.app" }
+      ],
+      portfolio: "https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app"
     }, null, 2) + "\n```";
   }
 
-  return thought + `Processed on **${model.name}** (${model.ctx} context).\n\n` +
-    `Your prompt: *"${prompt}"*\n\n` +
-    `Connected live to Groq LPU hardware streaming at ~${model.tps} T/s.`;
+  if (p.includes("arman") || p.includes("who is")) {
+    return thought + "**Md Arman** (URN: `e26b07f0776`) is a 1st-year B.Tech CSE (AI/ML) student at **Newton School of Technology, Pune Campus** (**Ajeenkya DY Patil University**, 2026–2030).\n\n" +
+      "- **Projects:** PulseLPU (`llm-snai-project.vercel.app`), AuraVox AI (`auravox-tts-ai.vercel.app`), 10 S&AI GitHub PRs (`#100–#109`), and MiniGit.\n" +
+      "- **Skills:** Python, HTML5, CSS3, Bash/Shell, Git Internals, C (basics), SQL.\n" +
+      "- **Links:** Portfolio (`portfolio-nu-taupe-7pjzzq1wqr.vercel.app`), GitHub (`@gvtd6485-creator`), LinkedIn (`in/mdarman64`).";
+  }
+
+  return thought + `Processed on **${model.name}** (${model.ctx} context).\n\nYour prompt: *"${prompt}"*\n\nReady for live Groq LPU streaming (~${model.tps} T/s).`;
 }
 
 async function runInference({ modelId, messages, temp, maxTokens, topP, stop, jsonMode, stream }, onChunk) {
@@ -230,40 +290,19 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
   const isLive = Boolean(state.customKey) || state.serverKeyAvailable;
 
   if (isLive) {
-    const body = {
-      model: model.id,
-      messages,
-      temperature: temp,
-      max_tokens: maxTokens,
-      top_p: topP,
-      stream,
-    };
+    const body = { model: model.id, messages, temperature: temp, max_tokens: maxTokens, top_p: topP, stream };
     if (stop) body.stop = stop;
     if (jsonMode) body.response_format = { type: "json_object" };
 
-    // Use /api/chat when on server, or direct api.groq.com if customKey provided on non-server
-    const targetUrl = state.serverKeyAvailable
-      ? "/api/chat"
-      : "https://api.groq.com/openai/v1/chat/completions";
-
+    const targetUrl = state.serverKeyAvailable ? "/api/chat" : "https://api.groq.com/openai/v1/chat/completions";
     const headers = { "Content-Type": "application/json" };
-    if (state.customKey) {
-      headers["Authorization"] = `Bearer ${state.customKey}`;
-    }
+    if (state.customKey) headers["Authorization"] = `Bearer ${state.customKey}`;
 
-    const res = await fetch(targetUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
-
+    const res = await fetch(targetUrl, { method: "POST", headers, body: JSON.stringify(body) });
     if (!res.ok) {
       const errText = await res.text();
       let msg = errText;
-      try {
-        const j = JSON.parse(errText);
-        msg = j.error?.message || errText;
-      } catch (_) {}
+      try { msg = JSON.parse(errText).error?.message || errText; } catch (_) {}
       throw new Error(`Groq API (${res.status}): ${msg}`);
     }
 
@@ -272,9 +311,7 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
       const elapsed = (performance.now() - t0) / 1000;
       const choice = data.choices?.[0]?.message;
       let text = choice?.content || "";
-      if (choice?.reasoning) {
-        text = `<think>${choice.reasoning}</think>\n\n` + text;
-      }
+      if (choice?.reasoning) text = `<think>${choice.reasoning}</think>\n\n` + text;
       full = text;
       const outTok = data.usage?.completion_tokens || Math.max(1, Math.round(full.length / 4));
       const inTok = data.usage?.prompt_tokens || 32;
@@ -284,9 +321,7 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
 
     const reader = res.body.getReader();
     const dec = new TextDecoder();
-    let buf = "";
-    let reasoningText = "";
-    let contentText = "";
+    let buf = "", reasoningText = "", contentText = "";
 
     while (true) {
       const { value, done } = await reader.read();
@@ -300,35 +335,17 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
         const payload = trimmed.slice(5).trim();
         if (payload === "[DONE]") break;
         try {
-          const json = JSON.parse(payload);
-          const delta = json.choices?.[0]?.delta;
+          const delta = JSON.parse(payload).choices?.[0]?.delta;
           if (!delta) continue;
-
           let updated = false;
-          if (delta.reasoning) {
-            reasoningText += delta.reasoning;
-            updated = true;
-          }
-          if (delta.content) {
-            contentText += delta.content;
-            updated = true;
-          }
-
+          if (delta.reasoning) { reasoningText += delta.reasoning; updated = true; }
+          if (delta.content) { contentText += delta.content; updated = true; }
           if (updated) {
             if (ttft === null) ttft = (performance.now() - t0) / 1000;
-
-            if (reasoningText && contentText) {
-              full = `<think>${reasoningText}</think>\n\n${contentText}`;
-            } else if (reasoningText) {
-              full = `<think>${reasoningText}</think>`;
-            } else {
-              full = contentText;
-            }
-
+            full = reasoningText && contentText ? `<think>${reasoningText}</think>\n\n${contentText}` : reasoningText ? `<think>${reasoningText}</think>` : contentText;
             const elapsed = (performance.now() - t0) / 1000;
             const outTok = Math.max(1, Math.round((reasoningText.length + contentText.length) / 4));
-            const genTime = Math.max(0.01, elapsed - ttft);
-            onChunk(full, { ttft, elapsed, outTok, inTok: 40, tps: outTok / genTime, model });
+            onChunk(full, { ttft, elapsed, outTok, inTok: 48, tps: outTok / Math.max(0.01, elapsed - ttft), model });
           }
         } catch (_) {}
       }
@@ -336,19 +353,16 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
     return full;
   }
 
-  // Built-in LPU Simulator fallback
+  // Fallback Simulator
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content || "";
   const target = buildDemoReply(lastUser, model, jsonMode);
   const chunks = target.match(/\S+\s*|\n/g) || [target];
-  const ttftDelay = 70 + Math.random() * 55;
-  await new Promise((r) => setTimeout(r, ttftDelay));
+  await new Promise((r) => setTimeout(r, 90));
   ttft = (performance.now() - t0) / 1000;
 
   if (!stream) {
     full = target;
-    const elapsed = (performance.now() - t0) / 1000;
-    const outTok = Math.max(1, Math.round(full.length / 4));
-    onChunk(full, { ttft, elapsed, outTok, inTok: 36, tps: model.tps, model });
+    onChunk(full, { ttft, elapsed: ttft + 0.05, outTok: Math.max(1, Math.round(full.length / 4)), inTok: 40, tps: model.tps, model });
     return full;
   }
 
@@ -357,8 +371,7 @@ async function runInference({ modelId, messages, temp, maxTokens, topP, stop, js
     full += chunks[i];
     const elapsed = (performance.now() - t0) / 1000;
     const outTok = Math.max(1, Math.round(full.length / 4));
-    const genTime = Math.max(0.01, elapsed - ttft);
-    onChunk(full, { ttft, elapsed, outTok, inTok: 36, tps: Math.min(model.tps * 1.15, outTok / genTime), model });
+    onChunk(full, { ttft, elapsed, outTok, inTok: 40, tps: Math.min(model.tps * 1.1, outTok / Math.max(0.01, elapsed - ttft)), model });
     await new Promise((r) => setTimeout(r, msPerChunk));
   }
   return full;
@@ -374,21 +387,38 @@ function updateTelemetry({ ttft, elapsed, outTok, inTok, tps, model }) {
 }
 
 /* ---------------------------------------------------------------------
-   STUDIO CHAT
+   STUDIO CHAT (Persistence + Copy + Export)
    --------------------------------------------------------------------- */
-function appendMessageCard(role, htmlContent, subtitle = "") {
+function appendMessageCard(role, htmlContent, subtitle = "", rawText = "") {
   const card = document.createElement("div");
   card.className = `msg-card ${role === "user" ? "user-card" : "asst-card"}`;
   card.innerHTML = `
     <div class="msg-head">
       <span class="role-pill ${role === "user" ? "role-user" : "role-asst"}">${role === "user" ? "User" : "Assistant"}</span>
-      <span class="muted small mono">${esc(subtitle)}</span>
+      <div class="msg-head-right">
+        <span class="muted small mono">${esc(subtitle)}</span>
+        <button type="button" class="copy-mini-btn">Copy</button>
+      </div>
     </div>
     <div class="msg-body">${htmlContent}</div>`;
+
+  const bodyEl = card.querySelector(".msg-body");
+  card.querySelector(".copy-mini-btn").addEventListener("click", () => {
+    copyText(card.dataset.raw || bodyEl.innerText, "Message copied!");
+  });
+  if (rawText) card.dataset.raw = rawText;
+
   $("#chat-history").appendChild(card);
   const scroller = $("#studio-messages");
   scroller.scrollTop = scroller.scrollHeight;
-  return card.querySelector(".msg-body");
+  return { card, bodyEl };
+}
+
+function restoreChatHistory() {
+  $("#chat-history").innerHTML = "";
+  state.messages.forEach((m) => {
+    appendMessageCard(m.role, m.role === "assistant" ? formatOutput(m.content) : esc(m.content), m.model || "", m.content);
+  });
 }
 
 async function handleStudioRun() {
@@ -401,16 +431,16 @@ async function handleStudioRun() {
   $("#btn-run-studio").disabled = true;
   promptEl.value = "";
 
-  appendMessageCard("user", esc(text));
+  appendMessageCard("user", esc(text), "Prompt", text);
   state.messages.push({ role: "user", content: text });
 
   const modelId = $("#studio-model").value;
   const model = MODELS.find((m) => m.id === modelId) || MODELS[0];
-  const bodyEl = appendMessageCard("assistant", `<span class="muted">Streaming on ${esc(model.name)}...</span>`, model.id);
+  const { card, bodyEl } = appendMessageCard("assistant", `<span class="muted">Streaming on ${esc(model.name)}...</span>`, model.id);
 
   const reqMessages = [
     { role: "system", content: $("#system-prompt").value.trim() },
-    ...state.messages,
+    ...state.messages.map((m) => ({ role: m.role, content: m.content })),
   ];
 
   try {
@@ -424,12 +454,14 @@ async function handleStudioRun() {
       jsonMode: $("#param-json").checked,
       stream: $("#param-stream").checked,
     }, (partial, stats) => {
+      card.dataset.raw = partial;
       bodyEl.innerHTML = formatOutput(partial);
       updateTelemetry(stats);
       const scroller = $("#studio-messages");
       scroller.scrollTop = scroller.scrollHeight;
     });
-    state.messages.push({ role: "assistant", content: reply });
+    state.messages.push({ role: "assistant", content: reply, model: model.id });
+    localStorage.setItem("pulselpu_chat_history", JSON.stringify(state.messages.slice(-24)));
   } catch (err) {
     bodyEl.innerHTML = `<span style="color:#fb7185">Error: ${esc(err.message)}</span>`;
   } finally {
@@ -439,18 +471,31 @@ async function handleStudioRun() {
 }
 
 function initStudio() {
+  restoreChatHistory();
   $("#btn-run-studio").addEventListener("click", handleStudioRun);
   $("#user-prompt").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleStudioRun(); }
   });
   $("#btn-clear-chat").addEventListener("click", () => {
     state.messages = [];
+    localStorage.removeItem("pulselpu_chat_history");
     $("#chat-history").innerHTML = "";
     $("#tel-tps").textContent = "0.0";
     $("#tel-ttft").textContent = "--";
     $("#tel-latency").textContent = "--";
     $("#tel-tokens").textContent = "--";
     $("#tel-cost").textContent = "$0.000000";
+    showToast("Chat cleared");
+  });
+  $("#btn-export-chat").addEventListener("click", () => {
+    if (!state.messages.length) { showToast("No messages to export yet"); return; }
+    const md = `# PulseLPU Chat Transcript (Md Arman)\n\n` +
+      state.messages.map((m) => `### ${m.role.toUpperCase()}${m.model ? ` (${m.model})` : ""}\n\n${m.content}\n`).join("\n---\n\n");
+    const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "pulselpu-chat.md"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Exported pulselpu-chat.md");
   });
   $$(".chip[data-prompt]").forEach((c) => {
     c.addEventListener("click", () => {
@@ -522,7 +567,6 @@ async function transcribeAudio(blob, label) {
   const model = $("#whisper-model").value;
   $("#whisper-status").textContent = `Transcribing (${label}) via ${model}...`;
   const t0 = performance.now();
-
   const isLive = Boolean(state.customKey) || state.serverKeyAvailable;
 
   if (isLive && blob) {
@@ -531,25 +575,12 @@ async function transcribeAudio(blob, label) {
       fd.append("file", blob, "audio.webm");
       fd.append("model", model);
 
-      const targetUrl = state.serverKeyAvailable
-        ? "/api/audio"
-        : "https://api.groq.com/openai/v1/audio/transcriptions";
-
+      const targetUrl = state.serverKeyAvailable ? "/api/audio" : "https://api.groq.com/openai/v1/audio/transcriptions";
       const headers = {};
-      if (state.customKey) {
-        headers["Authorization"] = `Bearer ${state.customKey}`;
-      }
+      if (state.customKey) headers["Authorization"] = `Bearer ${state.customKey}`;
 
-      const res = await fetch(targetUrl, {
-        method: "POST",
-        headers,
-        body: fd,
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 150)}`);
-      }
+      const res = await fetch(targetUrl, { method: "POST", headers, body: fd });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const dt = ((performance.now() - t0) / 1000).toFixed(2);
       $("#whisper-output").textContent = data.text || "(empty transcript)";
@@ -557,22 +588,23 @@ async function transcribeAudio(blob, label) {
       $("#whisper-status").textContent = "Transcription complete.";
       return;
     } catch (err) {
-      $("#whisper-status").textContent = `API error (${err.message}) — falling back to preview.`;
+      $("#whisper-status").textContent = `API error (${err.message}) — showing sample preview.`;
     }
   }
 
-  await new Promise((r) => setTimeout(r, 380));
+  await new Promise((r) => setTimeout(r, 340));
   const dt = ((performance.now() - t0) / 1000).toFixed(2);
   $("#whisper-output").textContent =
-    `[00:00.00 -> 00:03.40] Welcome to PulseLPU Whisper Audio Lab by Arman.\n` +
-    `[00:03.40 -> 00:06.10] Audio source: ${label}. Running ${model} on Groq hardware at 216x real-time speed.`;
+    `[00:00.00 -> 00:03.20] Welcome to PulseLPU Whisper Audio Lab by Md Arman (NST Pune).\n` +
+    `[00:03.20 -> 00:06.00] Audio source: ${label}. Running ${model} on Groq LPU hardware.`;
   $("#whisper-meta").textContent = `${model} · ${dt}s (Preview)`;
   $("#whisper-status").textContent = "Transcription complete.";
 }
 
 function initWhisper() {
   drawIdleMic();
-  $("#btn-sample-audio").addEventListener("click", () => transcribeAudio(null, "Sample Speech Clip (6.1s)"));
+  $("#btn-copy-transcript").addEventListener("click", () => copyText($("#whisper-output").textContent, "Transcript copied!"));
+  $("#btn-sample-audio").addEventListener("click", () => transcribeAudio(null, "Sample Speech Clip (6.0s)"));
   $("#audio-upload").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (file) transcribeAudio(file, file.name);
@@ -586,7 +618,6 @@ function initWhisper() {
       $("#btn-mic").textContent = "🎙️ Record Microphone";
       return;
     }
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       state.recStream = stream;
@@ -636,6 +667,7 @@ function initWhisper() {
    --------------------------------------------------------------------- */
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
+  initPersona();
   initTabs();
   initModal();
   syncModeBadge();

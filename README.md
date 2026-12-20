@@ -1,80 +1,53 @@
 # PulseLPU — Groq LLM Studio & Battle Arena
 
-Built by **Arman** ([@gvtd6485-creator](https://github.com/gvtd6485-creator))
+Built by **Md Arman** ([@gvtd6485-creator](https://github.com/gvtd6485-creator) • URN: `e26b07f0776` • B.Tech CSE AI/ML @ Newton School of Technology, Pune — Ajeenkya DY Patil University)
 
-An ultra-low latency LLM playground, multi-model battle arena, chain-of-thought inspector, and Whisper audio transcription lab optimized for Groq LPUs.
+An ultra-low latency LLM playground, multi-model battle arena, `<think>` chain-of-thought inspector, creator profile workspace, and Whisper audio transcription lab powered by Groq LPU Edge Serverless Functions.
 
-🌐 **Live Demo:** [https://llm-snai-project.vercel.app](https://llm-snai-project.vercel.app)
-
-![PulseLPU Preview](https://img.shields.io/badge/Speed-760%2B%20T%2Fs-violet?style=for-the-badge&logo=fastapi)
-![Groq](https://img.shields.io/badge/Hardware-Groq%20LPU-06b6d4?style=for-the-badge)
-![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)
-![License](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)
+🌐 **Live Demo:** [https://llm-snai-project.vercel.app](https://llm-snai-project.vercel.app)  
+👤 **Portfolio:** [https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app](https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app)
 
 ---
 
 ## ⚡ Features
 
 1. **⚡ LLM Studio & Hyperparameter Lab**
-   - Stream tokens at up to 760+ T/s with sub-150ms Time-to-First-Token (TTFT).
+   - Live Groq LPU token streaming via Vercel Edge Proxy (`/api/chat`) with TTFT, T/s throughput, latency, token counts, and estimated cost telemetry.
+   - **Pre-Loaded Md Arman Assistant Persona:** Visitors can ask about Md Arman's background, skills, projects, and contact info, or switch personas (`Technical Architect`, `Deep Reasoner`).
+   - One-click **Copy Message**, **Copy Code**, **Markdown Chat Export (`.md`)**, and persistent `localStorage` chat history.
    - Fine-tune Temperature, Max Tokens, Top-P, Stop Sequences, Streaming, and JSON mode.
-   - Live telemetry: Throughput (T/s), TTFT, total latency, token count, and real-time cost estimation.
-   - Built-in `<think>` tag inspector for DeepSeek R1 and Qwen reasoning models.
+   - Built-in `<think>` tag inspector for reasoning models.
 
 2. **⚔️ Battle Arena**
-   - Race two Groq models side-by-side with the identical prompt.
-   - Real-time split-screen rendering to compare speed, TTFT, and output fidelity.
-   - Automated fastest-finish badge detection.
+   - Race two live Groq models side-by-side on the exact same prompt and compare throughput (T/s), TTFT, and output quality with automated fastest-finish detection.
 
 3. **🎙️ Whisper Audio Transcription Lab**
-   - Real-time microphone recording with HTML5 audio visualizer canvas.
-   - Support for `whisper-large-v3-turbo` (216x real-time speed) and audio file uploads.
-   - Timestamped transcription outputs.
+   - Real-time microphone recording with HTML5 Canvas audio frequency visualizer, audio file uploads, and live `/api/audio` Groq Whisper transcription.
 
-4. **🔮 Dynamic Cyber Theme Switcher**
-   - **Cyber Violet** (Default high-contrast violet & cyan aesthetic)
-   - **Electric Cyan** (Deep cybernetic neon blue)
-   - **Matrix Emerald** (Dark hacker terminal green)
-   - **Sunset Amber** (Warm obsidian & amber flame)
-   - Persisted across reloads in `localStorage`.
-
-5. **🚀 Pre-Connected Live Groq Hardware for Everyone**
-   - **Out-of-the-Box Live API**: Ships pre-configured with a live community Groq API key so anyone visiting gets real-time LPU execution at 500+ T/s immediately without needing an account.
-   - **Custom Key Option**: Supports custom Groq API keys (`gsk_...`) stored securely in your browser's `localStorage`.
-   - **Streaming Chain-of-Thought**: Displays real-time step-by-step reasoning for reasoning models inside an expandable reasoning inspector.
+4. **👤 Creator Profile Tab & 5 Themes**
+   - Integrated **Md Arman** creator tab featuring studio portrait, academic credentials (`NST Pune • Ajeenkya DY Patil University`), skills, and verified project links.
+   - 5 switchable themes: **Cyber Aurora**, **Electric Cyan**, **Matrix Emerald**, **Sunset Amber**, and **Crisp Light**.
 
 ---
 
-## 🛠️ Supported Live Models
+## 🛠️ Live Verified Models
 
 | Model | Context | Speed (LPU) | Purpose |
 |---|---|---|---|
-| `qwen/qwen3.8-27b` | 128k | ~520 T/s | Ultra-high throughput general reasoning & coding |
-| `openai/gpt-oss-120b` | 128k | ~310 T/s | Flagship deep reasoning with real-time `<think>` analysis |
+| `qwen/qwen3.8-27b` | 128k | ~520 T/s | High-throughput general reasoning & coding |
+| `openai/gpt-oss-120b` | 128k | ~310 T/s | Deep reasoning with real-time `<think>` analysis |
 | `openai/gpt-oss-20b` | 128k | ~680 T/s | Ultra-fast reasoning & problem solving |
-| `allam-2-7b` | 32k | ~780 T/s | Maximum throughput lightweight execution |
+| `allam-2-7b` | 32k | ~780 T/s | Maximum throughput lightweight inference |
 | `whisper-large-v3-turbo` | Audio | 216× RT | High-speed multilingual speech-to-text |
 | `whisper-large-v3` | Audio | Real-time | Production-accuracy speech transcription |
 
 ---
 
-## 💻 Quick Start
+## 👤 Author & Links
 
-Run locally with any static web server:
-
-```bash
-# Using Python
-python3 -m http.server 3000
-
-# Using Node.js npx
-npx serve .
-```
-
-Open your browser at `http://localhost:3000`.
-
----
-
-## 👤 Author
-
-- **Author**: Arman
-- **GitHub**: [@gvtd6485-creator](https://github.com/gvtd6485-creator)
+- **Name:** Md Arman (`URN: e26b07f0776`)
+- **University:** Ajeenkya DY Patil University (Newton School of Technology, Pune Campus)
+- **Portfolio:** [portfolio-nu-taupe-7pjzzq1wqr.vercel.app](https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app)
+- **GitHub:** [@gvtd6485-creator](https://github.com/gvtd6485-creator)
+- **LinkedIn:** [linkedin.com/in/mdarman64](https://www.linkedin.com/in/mdarman64/)
+- **Email:** `gvtd6485@gmail.com`

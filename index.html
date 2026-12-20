@@ -3,13 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PulseLPU — Groq LLM Playground &amp; Battle Arena | Arman</title>
-  <meta name="description" content="Ultra-fast Groq LPU LLM Playground, Multi-Model Battle Arena, Chain-of-Thought Inspector &amp; Whisper Audio Lab by Arman." />
-  <meta name="author" content="Arman" />
+  <title>PulseLPU — Groq LLM Studio &amp; Battle Arena | Md Arman</title>
+  <meta name="description" content="Ultra-fast Groq LPU LLM Playground, Multi-Model Battle Arena, Chain-of-Thought Inspector &amp; Whisper Audio Lab by Md Arman (B.Tech CSE AI/ML, NST Pune • Ajeenkya DY Patil University)." />
+  <meta name="author" content="Md Arman" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%238b5cf6'/><path d='M13 3L5 14h6l-1 7 9-11h-6l0-7z' fill='%2306b6d4'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
+  <div class="aurora-ambient" aria-hidden="true">
+    <div class="aurora-ribbon"></div>
+  </div>
 
   <!-- Top Navigation & Telemetry Header -->
   <header class="topbar">
@@ -17,10 +24,10 @@
       <div class="brand-icon" aria-hidden="true">⚡</div>
       <div>
         <div class="brand-row">
-          <h1>Pulse<span class="accent">LPU</span></h1>
-          <span class="badge badge-accent">GROQ PLAYGROUND</span>
+          <h1><span class="syne-text">Pulse</span><span class="accent syne-text">LPU</span></h1>
+          <span class="badge badge-accent">GROQ LPU STUDIO</span>
         </div>
-        <div class="brand-sub">Ultra-Low Latency LLM Studio &amp; Battle Arena</div>
+        <div class="brand-sub">Ultra-Low Latency LLM Studio, Battle Arena &amp; Whisper Lab</div>
       </div>
     </div>
 
@@ -34,31 +41,34 @@
       <button class="tab" data-tab="whisper" role="tab" aria-selected="false">
         <span class="tab-dot dot-cyan"></span> Whisper Lab
       </button>
+      <button class="tab" data-tab="creator" role="tab" aria-selected="false">
+        <span class="tab-dot dot-emerald"></span> Md Arman
+      </button>
     </nav>
 
     <div class="header-right">
-      <!-- Theme Switcher -->
       <div class="theme-select-wrap">
         <select id="theme-selector" class="theme-dropdown" title="Select Theme">
-          <option value="violet">🔮 Cyber Violet</option>
+          <option value="violet">🔮 Cyber Aurora</option>
           <option value="cyan">⚡ Electric Cyan</option>
           <option value="emerald">🌿 Matrix Emerald</option>
           <option value="sunset">🔥 Sunset Amber</option>
+          <option value="light">☀️ Crisp Light</option>
         </select>
       </div>
 
       <button class="key-btn" id="btn-api-modal" title="Configure Groq API Key">
         <span class="status-led" id="mode-led"></span>
-        <span id="mode-label">Demo Mode</span>
+        <span id="mode-label">Checking...</span>
       </button>
-      
-      <div class="author-chip" title="Author">
-        <div class="avatar">AR</div>
+
+      <a href="https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app" target="_blank" rel="noopener noreferrer" class="author-chip" title="View Md Arman's Portfolio">
+        <img src="arman.jpg" alt="Md Arman" class="avatar-img" />
         <div>
-          <div class="author-name">Arman</div>
-          <div class="author-handle">@gvtd6485</div>
+          <div class="author-name syne-text">Md Arman</div>
+          <div class="author-handle">URN: e26b07f0776</div>
         </div>
-      </div>
+      </a>
     </div>
   </header>
 
@@ -88,10 +98,17 @@
           <!-- System Prompt Card -->
           <div class="msg-card sys-card">
             <div class="msg-head">
-              <span class="role-pill role-sys">System Prompt</span>
-              <span class="muted small">Guides model behavior &amp; persona</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="role-pill role-sys">System Prompt</span>
+                <select id="persona-preset" class="mini-select" title="Switch Assistant Persona">
+                  <option value="arman">👤 Md Arman Assistant (Knows Profile &amp; Projects)</option>
+                  <option value="architect">⚡ Technical Architect</option>
+                  <option value="reasoner">🧠 Deep Reasoner</option>
+                </select>
+              </div>
+              <span class="muted small">Persists automatically</span>
             </div>
-            <textarea id="system-prompt" class="sys-input" rows="2">You are PulseLPU, an ultra-fast AI assistant built by Arman. Be concise, technical, and clear.</textarea>
+            <textarea id="system-prompt" class="sys-input" rows="3"></textarea>
           </div>
           <!-- Dynamic conversation messages go here -->
           <div id="chat-history"></div>
@@ -100,15 +117,18 @@
         <!-- Prompt Presets & Composer -->
         <div class="composer-wrap">
           <div class="presets">
-            <span class="muted small">Quick prompts:</span>
+            <span class="muted small">Ask / Quick prompts:</span>
+            <button class="chip" data-prompt="Who is Md Arman and what is his educational background?">👤 About Md Arman</button>
+            <button class="chip" data-prompt="Summarize Md Arman's projects (PulseLPU, AuraVox AI, S&AI 10 PRs, and MiniGit) with links.">🚀 Arman's Projects</button>
             <button class="chip" data-prompt="Explain how Groq's LPU achieves 500+ tokens/sec compared to traditional GPUs.">⚡ LPU Architecture</button>
             <button class="chip" data-prompt="Write a Python function for binary search with time complexity analysis.">🐍 Binary Search</button>
             <button class="chip" data-prompt="Think step-by-step: If 3 machines take 3 minutes to make 3 widgets, how long do 100 machines take to make 100 widgets?">🧠 Reasoning Riddle</button>
-            <button class="chip" data-prompt="Return a JSON object describing 3 Groq-hosted open-weights models with their context windows.">📦 JSON Output</button>
+            <button class="chip" data-prompt="Return a strict JSON summary of Md Arman's skills, projects, university, and links.">📦 Profile JSON</button>
           </div>
           <div class="composer">
-            <textarea id="user-prompt" rows="2" placeholder="Ask anything... (Enter to send, Shift+Enter for newline)"></textarea>
+            <textarea id="user-prompt" rows="2" placeholder="Ask about Md Arman, test Groq LPU models, or request Python code... (Enter to send)"></textarea>
             <div class="composer-actions">
+              <button class="btn btn-ghost" id="btn-export-chat" title="Export chat as Markdown">⬇ Export</button>
               <button class="btn btn-ghost" id="btn-clear-chat" title="Clear conversation">Clear</button>
               <button class="btn btn-primary" id="btn-run-studio">⚡ Run</button>
             </div>
@@ -124,7 +144,7 @@
         </div>
 
         <div class="field">
-          <label for="studio-model">Model</label>
+          <label for="studio-model">Active Groq Model</label>
           <select id="studio-model"></select>
           <div class="model-meta" id="studio-model-meta"></div>
         </div>
@@ -170,8 +190,15 @@
         </div>
 
         <div class="side-footer">
-          <div class="muted small">Built with ⚡ by <b>Arman</b></div>
-          <div class="mono muted small">GitHub: @gvtd6485-creator</div>
+          <div class="small"><strong class="syne-text">Md Arman</strong> · URN <code class="mono">e26b07f0776</code></div>
+          <div class="muted small">NST Pune · Ajeenkya DY Patil Univ.</div>
+          <div class="side-links">
+            <a href="https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app" target="_blank" rel="noopener noreferrer">Portfolio</a>
+            <span>·</span>
+            <a href="https://github.com/gvtd6485-creator" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span>·</span>
+            <a href="https://www.linkedin.com/in/mdarman64/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          </div>
         </div>
       </aside>
     </div>
@@ -184,10 +211,10 @@
     <div class="arena-top">
       <div>
         <h2>⚔️ Multi-Model Speed Battle Arena</h2>
-        <p class="muted small">Race two models head-to-head on the exact same prompt and compare throughput (T/s), TTFT, and output quality.</p>
+        <p class="muted small">Race two live Groq LPU models head-to-head on the exact same prompt and compare throughput (T/s), TTFT, and output quality.</p>
       </div>
       <div class="arena-controls">
-        <input type="text" id="arena-prompt" class="arena-input" value="Compare Transformer self-attention vs RNNs in 4 bullet points." placeholder="Enter a prompt to race both models..." />
+        <input type="text" id="arena-prompt" class="arena-input" value="Compare Transformer self-attention vs RNNs in 4 concise bullet points." placeholder="Enter a prompt to race both models..." />
         <button class="btn btn-rose" id="btn-battle">⚔️ Start Battle</button>
       </div>
     </div>
@@ -232,12 +259,11 @@
         <div class="whisper-head">
           <div>
             <h2>🎙️ Whisper Audio Transcription Lab</h2>
-            <p class="muted small">Record from your microphone, upload an audio file, or test a sample clip with Whisper Large v3 Turbo.</p>
+            <p class="muted small">Record from your microphone, upload an audio file, or test a generated sample clip with Whisper Large v3 Turbo.</p>
           </div>
           <select id="whisper-model" class="w-select">
             <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (216× real-time)</option>
             <option value="whisper-large-v3">whisper-large-v3 (High Accuracy)</option>
-            <option value="distil-whisper-large-v3-en">distil-whisper-large-v3-en (English)</option>
           </select>
         </div>
 
@@ -256,9 +282,61 @@
         <div class="transcript-box">
           <div class="msg-head">
             <span class="role-pill role-cyan">Transcription Output</span>
-            <span class="mono small muted" id="whisper-meta">--</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mono small muted" id="whisper-meta">--</span>
+              <button class="btn-link" id="btn-copy-transcript">Copy</button>
+            </div>
           </div>
           <div id="whisper-output" class="transcript-text">Your transcribed text and timestamps will appear here.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       TAB 4: CREATOR PROFILE (MD ARMAN)
+       ================================================================= -->
+  <section class="workspace" id="tab-creator">
+    <div class="creator-wrap">
+      <div class="creator-card">
+        <div class="creator-hero">
+          <img src="arman.jpg" alt="Md Arman" class="creator-photo" />
+          <div class="creator-info">
+            <div class="badge badge-accent" style="width:fit-content">COURSE URN: e26b07f0776</div>
+            <h2 class="syne-text">Md Arman</h2>
+            <p class="creator-role">1st-Year B.Tech CSE (AI/ML) • Newton School of Technology, Pune Campus • Ajeenkya DY Patil University</p>
+            <p class="muted small">
+              Building ultra-low-latency AI/LLM interfaces, interactive speech studios, Python Git internals, and verified open-source contributions. Class X CBSE (93%, Grizzly Vidyalaya) &amp; NCC ‘A’ Certificate holder.
+            </p>
+            <div class="creator-links">
+              <a href="https://portfolio-nu-taupe-7pjzzq1wqr.vercel.app" target="_blank" rel="noopener noreferrer" class="btn btn-primary">🌐 Portfolio ↗</a>
+              <a href="https://auravox-tts-ai.vercel.app" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">🎙️ AuraVox AI TTS ↗</a>
+              <a href="https://github.com/gvtd6485-creator" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">🐙 GitHub ↗</a>
+              <a href="https://www.linkedin.com/in/mdarman64/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">💼 LinkedIn ↗</a>
+              <a href="mailto:gvtd6485@gmail.com" class="btn btn-ghost">📧 Email</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="creator-grid">
+          <div class="creator-box">
+            <h3>Academic &amp; Core Stack</h3>
+            <ul>
+              <li><strong>University:</strong> Ajeenkya DY Patil University (NST Pune, 2026–2030)</li>
+              <li><strong>Languages &amp; Web:</strong> Python, HTML5, CSS3, Bash / POSIX Shell, C (Basics), SQL</li>
+              <li><strong>AI &amp; Cloud:</strong> Groq LPU Inference, Whisper v3, Web Audio DSP, Vercel</li>
+              <li><strong>Systems:</strong> Git Internals (SHA-1/zlib), Interactive Rebase, Subprocess QA Suites</li>
+            </ul>
+          </div>
+          <div class="creator-box">
+            <h3>Verified Projects &amp; Open Source</h3>
+            <ul>
+              <li><strong>PulseLPU:</strong> Groq LPU LLM Studio, Battle Arena &amp; Whisper Lab (<code>llm-snai-project.vercel.app</code>)</li>
+              <li><strong>AuraVox AI:</strong> 5-Stage Neural TTS &amp; Acoustic DSP Studio (<code>auravox-tts-ai.vercel.app</code>)</li>
+              <li><strong>S&amp;AI Tips (10 PRs):</strong> PRs <code>#100–#109</code> (<code>R11-T041</code>–<code>R11-T050</code>) in <code>S-AI-Projects/tips</code></li>
+              <li><strong>MiniGit:</strong> Core Git internals implemented in Python</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -272,19 +350,21 @@
         <button class="btn-link" id="btn-close-modal">✕</button>
       </div>
       <p class="muted small">
-        ⚡ <b>Connected for Everyone:</b> A shared live Groq API key is pre-configured and active by default so anyone visiting can run ultra-fast LPU inference (500+ T/s) immediately.
+        ⚡ <b>Connected for Everyone:</b> Live Groq LPU inference is pre-connected via Vercel Edge Functions so anyone visiting can stream tokens immediately without signup.
       </p>
       <p class="muted small">
-        You can also supply your own custom Groq API key (<code>gsk_...</code>) below or reset to the shared community key anytime.
+        You can also enter your own Groq API key (<code>gsk_...</code>) stored only in your browser, or switch back to the pre-connected server key anytime.
       </p>
       <input type="password" id="api-key-input" class="modal-input" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="btn-default-key">Restore Shared Key</button>
+        <button class="btn btn-ghost" id="btn-default-key">Use Pre-Connected Key</button>
         <button class="btn btn-ghost" id="btn-clear-key">Demo Mode</button>
         <button class="btn btn-primary" id="btn-save-key">Save &amp; Connect</button>
       </div>
     </div>
   </div>
+
+  <div class="toast" id="toast">Copied!</div>
 
   <script src="app.js"></script>
 </body>
